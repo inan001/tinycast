@@ -130,6 +130,15 @@ struct GeneralSettingsView: View {
             }
 
             Section {
+                Toggle(isOn: $settings.cameraKeepOpenAfterCapture) {
+                    SettingsRowTitle(.generalCamera, "Keep open after capture")
+                    Text("Stay open to take multiple photos without reopening the camera.")
+                }
+            } header: {
+                SettingsSectionHeader(.generalCamera)
+            }
+
+            Section {
                 Toggle(isOn: $settings.launcherShowsSuggestions) {
                     SettingsRowTitle(.generalSearch, "Show suggestions")
                     Text("Shows your most-used items when the search field is empty.")

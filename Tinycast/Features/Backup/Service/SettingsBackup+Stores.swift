@@ -25,6 +25,7 @@ extension SettingsBackup {
             appearance: s.appearance.rawValue,
             language: s.language.rawValue,
             calcNumberStyle: s.calcNumberStyle.rawValue,
+            cameraKeepOpenAfterCapture: s.cameraKeepOpenAfterCapture,
             interfaceSize: s.interfaceSize.rawValue,
             compactMode: s.compactMode,
             showWidgetsInCompactMode: s.showWidgetsInCompactMode,
@@ -266,6 +267,10 @@ extension SettingsBackup {
         }
         if let raw = s.calcNumberStyle, let style = CalcNumberStyle(rawValue: raw) {
             settings.calcNumberStyle = style
+            count += 1
+        }
+        if let flag = s.cameraKeepOpenAfterCapture {
+            settings.cameraKeepOpenAfterCapture = flag
             count += 1
         }
         if let flag = s.compactMode {

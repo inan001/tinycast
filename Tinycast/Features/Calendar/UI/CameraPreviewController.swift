@@ -30,7 +30,13 @@ final class CameraPreviewController {
         let hosting = NSHostingView(rootView: view.motionScope())
         hosting.setFrameSize(hosting.fittingSize)
         let panel = CameraPanel(content: hosting)
-        panel.onAction = { [weak self] action in self?.finish(action == .primary) }
+        panel.onAction = { [weak self] action in
+            switch action {
+            case .primary: self?.finish(true)
+            case .cancel: self?.finish(false)
+            case .toggleKeepOpen: break
+            }
+        }
         self.panel = panel
         panel.centerOnCursorScreen()
         // Non-activating like the palette: key focus without pulling the user out of their app.

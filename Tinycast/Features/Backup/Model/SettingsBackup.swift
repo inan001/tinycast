@@ -39,6 +39,7 @@ struct SettingsBackup: Codable {
         var appearance: String?
         var language: String?
         var calcNumberStyle: String?
+        var cameraKeepOpenAfterCapture: Bool?
         var interfaceSize: String?
         var compactMode: Bool?
         var showWidgetsInCompactMode: Bool?

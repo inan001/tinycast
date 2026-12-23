@@ -293,7 +293,8 @@ enum Theme {
         /// 16:9 at the dialog's own width, so the two surfaces read as siblings.
         static let cameraPreview = CGSize(width: 420, height: 236)
         /// 16:9 again, wider: the standalone camera is the surface, not a confirmation on one.
-        static let cameraStage = CGSize(width: 560, height: 315)
+        static let cameraStage = CGSize(width: 800, height: 450)
+        static let cameraStageMinimum = CGSize(width: 560, height: 315)
         /// Wider than a dialog: a Quick Action's result is prose to read, not a sentence to answer.
         static let quickActionPanel: CGFloat = 520
         /// Matched to the title's cap height; a row-sized glyph beside it reads as an error.
@@ -341,6 +342,7 @@ enum Theme {
         static let hover: TimeInterval = 0.12
         static let menuChevron: TimeInterval = 0.34
         static let copyFeedback: TimeInterval = 1.2
+        static let cameraShutterFlash: TimeInterval = 0.2
         static let chatFooter: TimeInterval = 0.12
         static let settingsReveal: TimeInterval = 0.28
         static let settingsFlash: TimeInterval = 2.0

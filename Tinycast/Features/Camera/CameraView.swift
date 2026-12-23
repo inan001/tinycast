@@ -2,16 +2,32 @@ import SwiftUI
 
 struct CameraView: View {
     let coordinator: CameraCoordinator
+    @State private var shutterOpacity: Double = 0
 
     var body: some View {
         VStack(spacing: 0) {
             CameraStage(feed: coordinator.feed, mirrored: coordinator.mirrored)
                 .frame(
-                    width: Theme.Size.cameraStage.width,
-                    height: Theme.Size.cameraStage.height)
+                    minWidth: Theme.Size.cameraStageMinimum.width,
+                    idealWidth: Theme.Size.cameraStage.width,
+                    maxWidth: .infinity,
+                    minHeight: Theme.Size.cameraStageMinimum.height,
+                    idealHeight: Theme.Size.cameraStage.height,
+                    maxHeight: .infinity)
+                .overlay {
+                    Color.white
+                        .opacity(shutterOpacity)
+                        .allowsHitTesting(false)
+                }
+                .onChange(of: coordinator.shutterFlashToken) {
+                    shutterOpacity = 0.65
+                    withAnimation(.easeOut(duration: Theme.Duration.cameraShutterFlash)) {
+                        shutterOpacity = 0
+                    }
+                }
             footer
         }
-        .frame(width: Theme.Size.cameraStage.width)
+        .frame(minWidth: Theme.Size.cameraStageMinimum.width)
         .background(Theme.Colors.panelScrim)
         .background(GlassEffectView())
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.dialog, style: .continuous))
@@ -35,6 +51,13 @@ struct CameraView: View {
                     CameraButton(title: String(localized: "Switch Camera"), emphasis: .secondary) {
                         coordinator.switchCamera()
                     }
+                }
+                CameraButton(
+                    title: String(localized: "Keep Open"),
+                    shortcut: "⌘⇧K",
+                    emphasis: coordinator.keepOpenAfterCapture ? .primary : .secondary
+                ) {
+                    coordinator.toggleKeepOpenAfterCapture()
                 }
             }
             Spacer(minLength: Theme.Spacing.md)

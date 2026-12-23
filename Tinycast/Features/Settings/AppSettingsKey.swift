@@ -22,6 +22,7 @@ enum AppSettingsKey: String, CaseIterable {
     case appearance = "appearance"
     case language = "AppleLanguages"
     case calcNumberStyle = "calculatorNumberStyle"
+    case cameraKeepOpenAfterCapture = "cameraKeepOpenAfterCapture"
     case interfaceSize = "interfaceSize"
     case compactMode = "compactMode"
     case showWidgetsInCompactMode = "showWidgetsInCompactMode"

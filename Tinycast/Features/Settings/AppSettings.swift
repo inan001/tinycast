@@ -235,6 +235,14 @@ final class AppSettings {
         didSet { defaults.set(calcNumberStyle.rawValue, forKey: Key.calcNumberStyle.rawValue) }
     }
 
+    /// Off by default so the camera turns off immediately after taking a photo.
+    var cameraKeepOpenAfterCapture: Bool {
+        didSet {
+            defaults.set(
+                cameraKeepOpenAfterCapture, forKey: Key.cameraKeepOpenAfterCapture.rawValue)
+        }
+    }
+
     /// Scales the palette and its floating siblings only. Read through `InterfaceSize.metrics`.
     var interfaceSize: InterfaceSize {
         didSet {
@@ -758,6 +766,7 @@ final class AppSettings {
         case .appearance: adopt(\.appearance, from: stored)
         case .language: adopt(\.language, from: stored)
         case .calcNumberStyle: adopt(\.calcNumberStyle, from: stored)
+        case .cameraKeepOpenAfterCapture: adopt(\.cameraKeepOpenAfterCapture, from: stored)
         case .interfaceSize: adopt(\.interfaceSize, from: stored)
         case .compactMode: adopt(\.compactMode, from: stored)
         case .showWidgetsInCompactMode: adopt(\.showWidgetsInCompactMode, from: stored)
@@ -936,6 +945,7 @@ final class AppSettings {
         calcNumberStyle =
             defaults.string(forKey: Key.calcNumberStyle.rawValue).flatMap(CalcNumberStyle.init)
             ?? .system
+        cameraKeepOpenAfterCapture = defaults.bool(forKey: Key.cameraKeepOpenAfterCapture.rawValue)
         interfaceSize =
             defaults.string(forKey: Key.interfaceSize.rawValue).flatMap(InterfaceSize.init)
             ?? .standard

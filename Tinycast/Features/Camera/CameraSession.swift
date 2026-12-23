@@ -1,9 +1,18 @@
 import AVFoundation
 import AppKit
 
+@MainActor
+protocol CameraCaptureControlling: AnyObject {
+    var hasMultipleDevices: Bool { get }
+    func start() async -> CameraSession.Feed
+    func stop()
+    func switchToNextDevice() async
+    func capturePhoto(mirrored: Bool) async -> Data?
+}
+
 /// `AVCaptureSession` is not `Sendable`, so the blocking calls go off main behind a box.
 @MainActor
-final class CameraSession {
+final class CameraSession: CameraCaptureControlling {
     /// What the session is built for; taking a photo costs a larger preset and an extra output.
     enum Purpose {
         case preview

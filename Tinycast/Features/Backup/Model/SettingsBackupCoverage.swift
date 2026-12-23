@@ -21,6 +21,7 @@ enum SettingsBackupCoverage {
         "appearance": .appearance,
         "language": .language,
         "calcNumberStyle": .calcNumberStyle,
+        "cameraKeepOpenAfterCapture": .cameraKeepOpenAfterCapture,
         "interfaceSize": .interfaceSize,
         "compactMode": .compactMode,
         "showWidgetsInCompactMode": .showWidgetsInCompactMode,

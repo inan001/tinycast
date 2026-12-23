@@ -2,19 +2,25 @@ import AppKit
 import Carbon.HIToolbox
 
 /// A camera surface's panel; keys go through `sendEvent`, so ↵ and Esc need no focused subview.
-final class CameraPanel: NSPanel, AnimatedPanel {
-    enum Action {
+final class CameraPanel: NSPanel, AnimatedPanel, NSWindowDelegate {
+    enum Action: Equatable {
         case primary
         case cancel
+        case toggleKeepOpen
     }
 
     var onAction: ((Action) -> Void)?
+    var onResize: ((NSSize) -> Void)?
+    private let minimumContentSize: NSSize?
     private var clickMonitors: [Any] = []
 
-    init(content: NSView) {
+    init(content: NSView, resizable: Bool = false, minimumSize: NSSize? = nil) {
+        self.minimumContentSize = minimumSize
+        var styleMask: NSWindow.StyleMask = [.borderless, .fullSizeContentView, .nonactivatingPanel]
+        if resizable { styleMask.insert(.resizable) }
         super.init(
             contentRect: NSRect(origin: .zero, size: content.frame.size),
-            styleMask: [.borderless, .fullSizeContentView, .nonactivatingPanel],
+            styleMask: styleMask,
             backing: .buffered,
             defer: false
         )
@@ -32,22 +38,49 @@ final class CameraPanel: NSPanel, AnimatedPanel {
         followMotion()
         isReleasedWhenClosed = false
         isRestorable = false
+        if let minimumSize { contentMinSize = minimumSize }
+        delegate = self
         contentView = content
     }
 
     override func sendEvent(_ event: NSEvent) {
-        guard event.type == .keyDown, let onAction else {
+        guard event.type == .keyDown, let onAction,
+            let action = Self.action(keyCode: Int(event.keyCode), modifiers: event.modifierFlags)
+        else {
             super.sendEvent(event)
             return
         }
-        switch Int(event.keyCode) {
+        onAction(action)
+    }
+
+    static func action(keyCode: Int, modifiers: NSEvent.ModifierFlags) -> Action? {
+        let flags = modifiers.intersection(.deviceIndependentFlagsMask)
+        switch keyCode {
         case kVK_Escape:
-            onAction(.cancel)
+            return .cancel
         case kVK_Return, kVK_ANSI_KeypadEnter:
-            onAction(.primary)
+            return .primary
+        case kVK_ANSI_K where flags == [.command, .shift]:
+            return .toggleKeepOpen
         default:
-            super.sendEvent(event)
+            return nil
         }
+    }
+
+    /// `contentMinSize` alone leaks frames below it; AppKit takes whatever this returns verbatim.
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        guard let minimum = minimumContentSize else { return frameSize }
+        return NSSize(
+            width: max(frameSize.width, minimum.width),
+            height: max(frameSize.height, minimum.height))
+    }
+
+    func windowDidResize(_ notification: Notification) {
+        invalidateShadow()
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        onResize?(frame.size)
     }
 
     override func becomeKey() {
@@ -110,14 +143,8 @@ final class CameraPanel: NSPanel, AnimatedPanel {
     /// Optically centred on the screen under the cursor, the same lift a dialog takes.
     func centerOnCursorScreen() {
         guard let visible = NSScreen.underCursor?.visibleFrame else { return }
-        let size = frame.size
-        setFrameOrigin(
-            NSPoint(
-                x: visible.midX - size.width / 2,
-                y: visible.midY - size.height / 2 + visible.height * Self.centerLift))
+        setFrameOrigin(CameraWindowGeometry.centeredOrigin(for: frame.size, in: visible))
     }
-
-    private static let centerLift: CGFloat = 0.08
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }

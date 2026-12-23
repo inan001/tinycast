@@ -181,6 +181,9 @@ enum SettingsSearchCatalog {
             .generalCalculator, "Number format",
             keywords: ["decimal", "comma", "separator", "locale", "region", "thousands"]),
         .init(
+            .generalCamera, "Keep open after capture",
+            keywords: ["camera", "photo", "multi-shot", "burst", "continuous", "stay open"]),
+        .init(
             .generalSearch, "Show suggestions",
             keywords: ["frequent", "recent", "recommended", "empty", "root search"]),
         .init(

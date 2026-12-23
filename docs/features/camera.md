@@ -18,9 +18,14 @@ controller and footer are all that stay in [calendar.md](calendar.md).
   light never outlives the panel but is never torn down under a visible one either. It also drops the
   `AVCaptureSession`, so every open builds its own: a reused session with no output of its own (the
   preview's) restarts to a black stage.
-- **Escape, click-away and the shot all end the same way.** Every route goes through
-  `CameraCoordinator.close()`, which drops the panel and stops the session. Taking a photo closes
-  too; the command is done, so the camera goes out with it rather than idling for a second shot.
+- **Escape, click-away and single-shot capture all end the same way.** Every dismissal goes through
+  `CameraCoordinator.close()`, which drops the panel and stops the session. By default
+  (`cameraKeepOpenAfterCapture == false`), taking a photo closes too so the camera goes out with the
+  shot rather than idling. When **Keep open after capture** is enabled (in Settings → General →
+  Camera, or toggled live with **Keep Open** / `⌘⇧K`), taking a photo copies the PNG to the
+  clipboard, flashes the stage and shows the `"Photo copied"` HUD without tearing down the
+  `AVCaptureSession`, so the user can take consecutive photos until they press `Esc`, click
+  **Close**, or click away.
 - **System UI is not a click away.** `CameraPanel` owns click-away for both surfaces and reports it
   as the same `.cancel` as Esc. Losing key counts, unless the window under the pointer sits at the
   Dock's level or above (the menu bar, what it drops down, the Dock), so reframing from Control
@@ -38,23 +43,33 @@ controller and footer are all that stay in [calendar.md](calendar.md).
 
 ## How it is put together
 
-| Piece                     | Holds                                                                   |
-| ------------------------- | ----------------------------------------------------------------------- |
-| `CameraSession.swift`     | access, start/stop, device cycling, the photo, and the box              |
-| `CameraCoordinator.swift` | the standalone panel's lifecycle, mirror state, the clipboard write     |
-| `CameraView.swift`        | the standalone surface: stage over a footer of controls                 |
-| `CameraStage.swift`       | the shared stage: the hosted preview layer, or why there is no video    |
-| `CameraPanel.swift`       | the shared borderless panel: ↵, Esc, click-away, cursor-screen centring |
-| `CameraButton.swift`      | footer buttons with `ModalActionButtonStyle` and native shortcut hints |
+| Piece                            | Holds                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| `Model/CameraWindowGeometry.swift` | pure sizing, clamping, centring and per-bundle window-size persistence       |
+| `CameraSession.swift`            | access, start/stop, device cycling, the photo, and the box                   |
+| `CameraCoordinator.swift`        | the standalone panel's lifecycle, mirror/keep-open state, clipboard write    |
+| `CameraView.swift`               | the standalone surface: resizable stage with shutter flash over a footer     |
+| `CameraStage.swift`              | the shared stage: the hosted preview layer, or why there is no video         |
+| `CameraPanel.swift`              | the shared borderless panel: ↵, Esc, ⌘⇧K, resize floor, click-away, centring |
+| `CameraButton.swift`             | footer buttons with `ModalActionButtonStyle` and native shortcut hints       |
 
 `Purpose` is the session's one knob. `.preview` is the cheap one Calendar takes: a `.medium` preset
 and no output. `.capture` raises the preset to `.photo` and adds an `AVCapturePhotoOutput`, which is
 the whole cost of being able to take a photo, and it is paid only by the command that does.
 
-`CameraCoordinator` is `@Observable` and the view reads it directly, so toggling Mirror re-renders
-through Observation rather than through a hand-reassigned `rootView`. `mirrored` lives on the
-coordinator rather than in `AppSettings`: it is remembered for the launch, and a display preference
-that grants nothing is not worth a settings key or a line in a backup.
+`CameraCoordinator` is `@Observable` and the view reads it directly, so toggling Mirror or Keep Open
+re-renders through Observation rather than through a hand-reassigned `rootView`. `mirrored` lives on
+the coordinator rather than in `AppSettings`: it is remembered for the launch, and a display
+preference that grants nothing is not worth a settings key or a line in a backup.
+`cameraKeepOpenAfterCapture` lives on `AppSettings` (defaulting to `false`, mirrored as
+`camera.keepOpenAfterCapture` in `settings.json`) and is configurable in Settings → General → Camera
+as well as from the camera footer (`Keep Open`, `⌘⇧K`).
+
+The standalone camera panel opens at `Theme.Size.cameraStage` (`800×450` stage plus footer) and is
+resizable down to `Theme.Size.cameraStageMinimum` (`560×315` stage plus footer). Resized dimensions
+are saved per `Bundle.main.bundleIdentifier` via `CameraWindowGeometry` and clamped to the cursor
+screen's visible frame on the next open. Calendar's pre-meeting preview keeps its fixed
+`Theme.Size.cameraPreview` (`420×236`) card.
 
 Switching cameras swaps the input inside one `beginConfiguration`/`commitConfiguration` while the
 session keeps running, so the stage never blanks. The next open starts on the camera switched to,
@@ -64,5 +79,6 @@ unless it has been unplugged since. `Switch Camera` only appears when
 ## Where it is reachable from
 
 The launcher, as `CommandID.openCamera`, so it takes aliases and a global shortcut like any other
-command, and hides with the `Command` category. It has no Settings pane and no enable switch: there
-is nothing to configure and nothing to leave running.
+command, and hides with the `Command` category. Its single preference (**Keep open after capture**,
+off by default) lives under Settings → General → Camera; there is still no background service or
+enable switch, and nothing runs until the command is invoked.
